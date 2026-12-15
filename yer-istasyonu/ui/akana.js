@@ -473,6 +473,13 @@ function boot(){
   Log.add(-600,'info','Operatör','PRE-LAUNCH: rampa hazır.');
   lastHz = -1e9; step(UI.T);
 }
+/* Simülasyonu sayfayı yenilemeden kalkıştan önceki bir ana (varsayılan T−30 s) sarar.
+   Eski davranış (location.reload) simülasyonu yine T+118 s'den başlatıyordu; ekran değişmediği için
+   düğme çalışmıyor gibi görünüyordu, bazı gömülü görünümlerde de yenileme engelleniyordu. */
+function restartSim(startT = -30){
+  CFG.startT = startT; EPOCH = Date.now() - startT * 1000; UI.T = startT;
+  boot();
+}
 
 /* ---------- nesne sözlüğü ---------- */
 const id = key => ({ namespace: NS, key });

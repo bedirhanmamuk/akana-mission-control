@@ -38,6 +38,7 @@ class SourceReq(BaseModel):
     baud: int = 9600
     name: str | None = None
     speed: float = 1.0
+    start: float | None = None  # simülasyon: başlangıç görev zamanı (s); yoksa sunucu ayarı
 
 
 class ReplayReq(BaseModel):
@@ -51,8 +52,9 @@ def create_app(hub: Hub, ui_dir: Path | None, initial: SourceReq, record_sim: bo
 
     def start_source(req: SourceReq) -> None:
         if req.mode == "sim":
-            hub.begin(sources.sim_session(sim_start), record=record_sim)
-            hub.task = asyncio.create_task(sources.run_sim(hub, sim_start))
+            start = sim_start if req.start is None else max(-600.0, min(400.0, req.start))
+            hub.begin(sources.sim_session(start), record=record_sim)
+            hub.task = asyncio.create_task(sources.run_sim(hub, start))
         elif req.mode == "serial":
             ports = {k: v for k, v in (req.ports or {}).items() if k in SOURCES and v}
             if not ports:

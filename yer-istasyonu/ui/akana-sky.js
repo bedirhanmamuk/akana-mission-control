@@ -92,7 +92,16 @@ function skySetup(){
     location.hash = open ? '#/browse/akana:root/akana:ops' : '#/browse/akana:root'; };
   // tema: Open MCT teması yükleme anında seçilir, değişim sayfayı yeniler
   $$('themeBtn').onclick = () => { try { localStorage.setItem('akana.theme', THEME==='light'?'dark':'light'); } catch(e){} location.reload(); };
-  $$('restart').onclick = () => location.reload();
+  $$('restart').onclick = async () => {
+    if (typeof LIVE !== 'undefined' && LIVE.on){                  // sunucu simülasyonu: sunucuda baştan kurulur, sayfa kendiliğinden tazelenir
+      if (LIVE.hello && LIVE.hello.mode === 'sim') await livePost('/api/source', { mode:'sim', start:-30 });
+      return;
+    }
+    restartSim(-30);
+    if (typeof AN !== 'undefined'){ for (const k in AN.cache) delete AN.cache[k]; AN.tt = null; AN.playing = false; AN.follow = true; AN.x0 = AN.x1 = null; }
+    skyShowPlot(); skyRender();
+    if (document.body.classList.contains('ws')){ location.hash = '#/browse/akana:root'; setTimeout(() => { location.hash = '#/browse/akana:root/akana:ops'; }, 60); }
+  };
   if (typeof liveSetupUI === 'function') liveSetupUI();
   addEventListener('keydown', e => { if (e.key==='Escape'){ if (!$$('ref').hidden) $$('refClose').click(); else if ($$('mapCard').classList.contains('big')) $$('mapFs').click(); } });
   mountMap($$('mapHost'));

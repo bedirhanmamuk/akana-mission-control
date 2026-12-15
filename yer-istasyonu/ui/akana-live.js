@@ -86,6 +86,7 @@ function liveMode(){
   document.querySelectorAll('.akm-wm').forEach(e => e.textContent = kind==='sim' ? 'SİMÜLASYON' : kind==='replay' ? 'KAYIT' : '');
   if (window.AK_IND) window.AK_IND.text(`${label}${note?' · '+note:''}`);
   const rc = document.getElementById('repCtl'); if (rc) rc.hidden = kind !== 'replay';
+  const rb = document.getElementById('restart'); if (rb) rb.hidden = kind !== 'sim';   // yalnızca simülasyonda anlamlı
   const rp = document.getElementById('repPlay'); if (rp) rp.textContent = LIVE.clock.paused ? '▶' : '❚❚';
   const rs = document.getElementById('repSpeed'); if (rs && document.activeElement !== rs){ const v = String(LIVE.clock.speed); if ([...rs.options].some(o => o.value === v)) rs.value = v; }
 }
@@ -118,7 +119,6 @@ function liveSetupUI(){
     else if (v.startsWith('rec:')) await livePost('/api/source', { mode:'replay', name:v.slice(4), speed:1 });
   };
   btn.onclick = go; btn.onkeydown = e => { if (e.key==='Enter' || e.key===' ') go(); };
-  document.getElementById('restart').hidden = true;
   // kayıt oynatma denetimi
   document.getElementById('repPlay').onclick = () => livePost('/api/replay', { action: LIVE.clock.paused ? 'resume' : 'pause' });
   document.getElementById('repSpeed').onchange = e => livePost('/api/replay', { action:'speed', speed:+e.target.value });
