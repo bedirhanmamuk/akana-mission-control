@@ -110,7 +110,7 @@ button,select{font:inherit;color:inherit}
 .simt{font:600 10px var(--mono);letter-spacing:.14em;color:var(--sim);border:1px solid var(--simedge);border-radius:4px;padding:1px 6px;background:var(--hatch);white-space:nowrap}
 #plot{flex:1;min-height:0;position:relative;margin:0 10px 8px}
 #plot .plot-in{position:absolute;inset:0;display:flex;flex-direction:column}
-.rail{display:grid;grid-template-rows:minmax(200px,44%) minmax(0,1fr);gap:10px;min-height:0}
+.rail{display:grid;grid-template-rows:minmax(230px,56%) minmax(0,1fr);gap:10px;min-height:0}
 .col{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .sg{display:flex;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
 .sg button{all:unset;cursor:pointer;padding:0 9px;height:24px;line-height:24px;font-size:11.5px;color:var(--muted)}
@@ -212,6 +212,8 @@ body:not(.ws) #omct *{pointer-events:none!important}
 .akv-att .r3d canvas{position:absolute;inset:0}
 .akv-att .cmp{display:none}
 .akv-att .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--a-faint)}
+.akv-att .fb svg{width:92%;height:92%;color:var(--a-faint)}
+.att-nd{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--a-warn);background:var(--a-bg2);border:1px solid var(--a-edge);border-radius:4px;padding:1px 8px;white-space:nowrap}
 .akv-attv{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:4px 0 6px}
 .akv-attv label{display:block;font-size:10.5px;color:var(--a-faint)}
 .akv-attv b{font:600 13px "Menlo","Consolas",monospace}
@@ -316,6 +318,11 @@ body.an #analiz{display:grid}
 .pd-note{margin:0;font-size:12px;color:var(--faint)} .pd-warn{margin:0;color:var(--warn);font-weight:600}
 .pd-ft{display:flex;gap:8px;justify-content:flex-end}
 
+@media (max-height:900px) and (min-width:1101px){
+  .main{grid-template-rows:70px 36px minmax(0,1fr) 92px;gap:8px;padding-top:8px}
+  .kpi b{font-size:22px;line-height:26px} .kpi label{font-size:13px} .kpi.ph b{font-size:18px}
+  .det div{font-size:12px} .det b{font-size:12px}
+}
 @media (max-width:1100px){
   #analiz{top:0;bottom:0;grid-template-columns:1fr;grid-template-rows:auto auto auto;overflow:auto;z-index:45}
   .anside{grid-row:auto} #anTree{max-height:180px} .antb .hint,.antb .simt{display:none} .antb{flex-wrap:wrap;height:auto} .antl .ph2{min-width:0} .antl{grid-column:1;flex-wrap:wrap;padding:8px 12px}

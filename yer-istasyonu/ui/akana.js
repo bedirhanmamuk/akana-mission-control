@@ -285,14 +285,14 @@ function compliance(now){
 
 /* ---------- 3B yönelim (three.js) ---------- */
 function createAtt3D(root){ const $=id=>root.querySelector('#'+id);
-  let R=null;
+  let R=null, flat=false;
+  const host=()=>$('r3d');
   function init(){
-    const host=$('r3d');
     try {
       if (!window.THREE) throw new Error('three.js yok');
-      const W=host.clientWidth, H=host.clientHeight;
-      const rd=new THREE.WebGLRenderer({ antialias:true, alpha:true }); rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); rd.setSize(W,H); host.prepend(rd.domElement);
-      const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,W/H,.1,100); cam.position.set(4.6,.9,5.4); cam.lookAt(0,-.05,0);
+      const W=Math.max(1,host().clientWidth), H=Math.max(1,host().clientHeight);
+      const rd=new THREE.WebGLRenderer({ antialias:true, alpha:true }); rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); rd.setSize(W,H); host().prepend(rd.domElement);
+      const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(34,W/H,.1,100); cam.position.set(3.75,.85,4.4); cam.lookAt(0,.05,0);
       sc.add(new THREE.HemisphereLight(0xd6dcff,0x101420,.85));
       const dl=new THREE.DirectionalLight(0xffffff,1); dl.position.set(2.5,4,3); sc.add(dl);
       const rim=new THREE.DirectionalLight(0x9b5cff,.45); rim.position.set(-3,1.5,-2); sc.add(rim);
@@ -300,7 +300,7 @@ function createAtt3D(root){ const $=id=>root.querySelector('#'+id);
       const ring=new THREE.Mesh(new THREE.RingGeometry(1.95,1.97,96),new THREE.MeshBasicMaterial({color:0x34405a,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=gy+.002; sc.add(ring);
       const north=new THREE.Mesh(new THREE.ConeGeometry(.06,.18,3),new THREE.MeshBasicMaterial({color:0x9b5cff})); north.rotation.x=-Math.PI/2; north.position.set(0,gy+.01,-2.1); sc.add(north);
       const vref=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,gy,0),new THREE.Vector3(0,1.25,0)]),new THREE.LineDashedMaterial({color:0x3a4866,dashSize:.06,gapSize:.05})); vref.computeLineDistances(); sc.add(vref);
-      const head=new THREE.Group(), tilt=new THREE.Group(), spin=new THREE.Group(); sc.add(head); head.add(tilt); tilt.add(spin); head.scale.setScalar(.8); head.position.y=.1;
+      const head=new THREE.Group(), tilt=new THREE.Group(), spin=new THREE.Group(); sc.add(head); head.add(tilt); tilt.add(spin); head.scale.setScalar(1.05); head.position.y=.12;
       const metal=new THREE.MeshStandardMaterial({color:0xd8dde6,metalness:.35,roughness:.42});
       spin.add(new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,1.5,40),metal));
       const pts=[]; for (let i=0;i<=16;i++){ const y=i/16*.46; pts.push(new THREE.Vector2(.105*Math.sqrt(Math.max(0,1-(y/.46)**1.6)),y)); }
@@ -314,21 +314,34 @@ function createAtt3D(root){ const $=id=>root.querySelector('#'+id);
       const noz=new THREE.Mesh(new THREE.CylinderGeometry(.06,.085,.1,32),new THREE.MeshStandardMaterial({color:0x3b4250,metalness:.6,roughness:.4})); noz.position.y=-.8; spin.add(noz);
       tilt.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(0,1.2,0),.3,0x5aa9ff,.08,.05));
       const shadow=new THREE.Mesh(new THREE.CircleGeometry(.5,40),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22})); shadow.rotation.x=-Math.PI/2; shadow.position.y=gy+.003; sc.add(shadow);
-      const place=(id,v)=>{ const p=v.clone().project(cam), e=$(id); e.style.left=((p.x+1)/2*W)+'px'; e.style.top=((1-p.y)/2*H)+'px'; };
-      place('cK',new THREE.Vector3(0,gy,-2.35)); place('cG',new THREE.Vector3(0,gy,2.3)); place('cD',new THREE.Vector3(2.3,gy,0)); place('cB',new THREE.Vector3(-2.3,gy,0));
-      R={ rd, sc, cam, head, tilt, spin, shadow, p:85, y:231, r:0 };
-    } catch(err){ $('r3dfb').hidden=false; ['cK','cD','cG','cB'].forEach(i=>$(i).hidden=true); }
+      R={ rd, sc, cam, head, tilt, spin, shadow, gy, p:85, y:231, r:0 };
+      resize();
+    } catch(err){                                     // WebGL yok/engelli: 2B yan görünüm çizilir
+      R=null; flat=true; $('r3dfb').hidden=false; ['cK','cD','cG','cB'].forEach(i=>$(i).hidden=true);
+    }
+  }
+  /* Panel boyutu değişince (ilk yerleşim, pencere/telefon döndürme, panel büyütme) çizim yeniden boyutlanır.
+     Eski sürüm boyutu yalnızca ilk anda okuyordu; o an panel yüksekliği 0 ise roket hiç görünmüyordu. */
+  function resize(){
+    if (!R) return;
+    const W=host().clientWidth, H=host().clientHeight; if (W<10 || H<10) return;
+    R.rd.setSize(W,H); R.cam.aspect=W/H; R.cam.updateProjectionMatrix();
+    const place=(id,v)=>{ const p=v.clone().project(R.cam), e=$(id); e.style.left=((p.x+1)/2*W)+'px'; e.style.top=((1-p.y)/2*H)+'px'; };
+    place('cK',new THREE.Vector3(0,R.gy,-2.35)); place('cG',new THREE.Vector3(0,R.gy,2.3)); place('cD',new THREE.Vector3(2.3,R.gy,0)); place('cB',new THREE.Vector3(-2.3,R.gy,0));
   }
   function render(){
-    const B=Store.get().latest.backup.fields; if (B.pitch==null) return;
-    $('aP').textContent=fmt(B.pitch,1)+'°'; $('aY').textContent=fmt(B.yaw,1)+'°'; $('aR').textContent=fmt(B.roll,1)+'°'; $('aD').textContent=fmt(90-B.pitch,1)+'°';
+    const B=Store.get().latest.backup.fields, has=B.pitch!=null;
+    $('r3dnd').hidden=has;                            // yönelim yalnızca Yedek UKB'den gelir
+    if (has){ $('aP').textContent=fmt(B.pitch,1)+'°'; $('aY').textContent=fmt(B.yaw,1)+'°'; $('aR').textContent=fmt(B.roll,1)+'°'; $('aD').textContent=fmt(90-B.pitch,1)+'°'; }
+    const P=has?B.pitch:85, Y=has?B.yaw:231, Ro=has?B.roll:0;   // veri yoksa rampadaki duruş (85°)
+    if (flat){ $('r2d').setAttribute('transform',`rotate(${(90-P).toFixed(1)} 60 60)`); $('r2y').setAttribute('transform',`rotate(${Y.toFixed(1)} 150 30)`); return; }
     if (!R) return;
-    const k=.25, dy=((B.yaw-R.y+540)%360)-180; R.p+=(B.pitch-R.p)*k; R.y+=dy*k; R.r+=(B.roll-R.r)*k;
+    const k=.25, dy=((Y-R.y+540)%360)-180; R.p+=(P-R.p)*k; R.y+=dy*k; R.r+=(Ro-R.r)*k;
     R.head.rotation.y=-R.y*D2R; R.tilt.rotation.x=-(90-R.p)*D2R; R.spin.rotation.y=R.r*D2R;
     const off=Math.cos(R.p*D2R)*.55; R.shadow.position.x=Math.sin(R.y*D2R)*off; R.shadow.position.z=-Math.cos(R.y*D2R)*off; R.shadow.scale.set(1+Math.abs(off),1,1);
     R.rd.render(R.sc,R.cam);
   }
-  return { init, render };
+  return { init, render, resize };
 }
 /* ---------- harita (çevrimdışı karolar, Aksaray) ---------- */
 function createMapView(root){ const $=id=>root.querySelector('#'+id);
@@ -600,12 +613,24 @@ function mountMap(el){
 }
 function mountAtt(el){
   el.innerHTML = `<div class="akv akv-att"><div class="r3d" id="r3d"><span class="cmp" id="cK">K</span><span class="cmp" id="cD">D</span><span class="cmp" id="cG">G</span><span class="cmp" id="cB">B</span>
-    <div class="fb" id="r3dfb" hidden>3B görünüm bu cihazda kullanılamıyor</div></div>
+    <div class="fb" id="r3dfb" hidden><svg viewBox="0 0 180 120" aria-label="Roket yönelimi (2B)"><line x1="60" y1="8" x2="60" y2="112" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>
+      <g id="r2d"><path d="M60 14 C66 22 66 30 66 34 L66 86 L74 100 L66 98 L66 102 L54 102 L54 98 L46 100 L54 86 L54 34 C54 30 54 22 60 14Z" fill="#d8dde6" stroke="#221a3a" stroke-width="1.5"/><rect x="54" y="44" width="12" height="4" fill="#8a4dff"/></g>
+      <circle cx="150" cy="30" r="20" fill="none" stroke="currentColor" opacity=".5"/><text x="150" y="8" font-size="9" text-anchor="middle" fill="currentColor">K</text>
+      <g id="r2y"><path d="M150 14 L155 30 L150 27 L145 30Z" fill="#7c4ddb"/></g>
+      <text x="150" y="66" font-size="9" text-anchor="middle" fill="currentColor">yaw</text><text x="90" y="119" font-size="8" text-anchor="middle" fill="currentColor">yan görünüm · 2B (bu cihazda WebGL yok)</text></svg></div>
+    <div class="att-nd" id="r3dnd" hidden>Yönelim verisi yok · Yedek UKB bekleniyor</div></div>
     <div class="akv-attv"><div><label>Dikeyden</label><b id="aD">—</b></div><div><label>Pitch θ</label><b id="aP">—</b></div><div><label>Yaw ψ</label><b id="aY">—</b></div><div><label>Roll φ</label><b id="aR">—</b></div></div></div>`;
-  const a = createAtt3D(el); let raf = 0, alive = true;
-  const start = () => { if (!alive) return; if (el.querySelector('#r3d').clientWidth < 20) { setTimeout(start, 120); return; } a.init(); const loop = () => { if (!alive) return; a.render(); raf = requestAnimationFrame(loop); }; loop(); };
+  const a = createAtt3D(el); let raf = 0, alive = true, ro = null;
+  const box = el.querySelector('#r3d');
+  const start = () => {
+    if (!alive) return;
+    if (box.clientWidth < 40 || box.clientHeight < 40) { setTimeout(start, 120); return; }   // yerleşim oturana kadar bekle
+    a.init();
+    if (window.ResizeObserver){ ro = new ResizeObserver(() => a.resize()); ro.observe(box); } else addEventListener('resize', a.resize);
+    const loop = () => { if (!alive) return; a.render(); raf = requestAnimationFrame(loop); }; loop();
+  };
   setTimeout(start, 60);
-  return { destroy(){ alive = false; cancelAnimationFrame(raf); } };
+  return { destroy(){ alive = false; cancelAnimationFrame(raf); ro && ro.disconnect(); } };
 }
 function mountReferee(el){
   el.innerHTML = `<div class="akv akv-ref"><div class="akv-refh akv-mode-${MODE.kind}">${MODE.label} · ${CFG.mission.id} · ${CFG.mission.category} · ${CFG.mission.motor}</div><div class="akv-rgrid"></div></div>`;
