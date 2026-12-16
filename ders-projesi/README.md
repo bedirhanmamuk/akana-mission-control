@@ -19,6 +19,7 @@ Bütün veriler simülasyonla üretilir (mock data). Gerçek kişisel bilgi kull
 | `uygulama.py` | Streamlit web arayüzü + matplotlib grafikleri. |
 | `tests/test_proje.py` | 13 otomatik test (hatalı girişlerde çökmeme ve kullanıcı girişi dâhil). |
 | `gorseller/` | AKANA logosu (`akana_logo.png`, sekme simgesi `akana_ikon.png`, vektör `akana_logo.svg`). |
+| `KOD_ANLATIMI.md` | Python'da çalıştırma adımları, sık hatalar ve videoda okunabilecek fonksiyon fonksiyon kod anlatımı. |
 | `VIDEO_SUNUM_PLANI.md` | 10 dakikalık video için bölüm bölüm konuşma planı. |
 
 ## Kullanıcı girişi
