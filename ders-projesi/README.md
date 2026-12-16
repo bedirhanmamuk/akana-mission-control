@@ -1,6 +1,6 @@
 # AKANA Roket Yer İstasyonu — Programlama Dersi Proje Ödevi
 
-**Konu:** Serbest konu (yönerge madde 7) — *öğretim elemanı onayı gerekir, aşağıya bakın.*
+**Konu:** Serbest konu (yönerge madde 7) — öğretim elemanı onayı **alındı**.
 **Tema:** TEKNOFEST 2026 A3 Yüksek İrtifa yarışması için roket yer istasyonu.
 
 Program, bir roket uçuşunun telemetrisini (irtifa, hız, basınç, sıcaklık, ivme, yönelim) **simülasyonla üretir**,
@@ -72,22 +72,7 @@ python -m pytest -q
 
 ## Öğretim elemanı onayı (serbest konu)
 
-Bu proje yönergedeki 1–6. konulardan biri değil; **7. Serbest Konu** kapsamındadır ve
-**öğretim elemanından onay alınması gerekir**. Göndermeden önce aşağıdaki gibi bir e-posta ile onay isteyin
-(adres yönergede: ynalkesen@gelisim.edu.tr):
-
-> Konu: Programlama proje ödevi – serbest konu onayı
->
-> Merhaba Hocam,
-> Proje ödevimde serbest konu olarak "Roket Yer İstasyonu" yapmak istiyorum. TEKNOFEST roket takımımızda
-> çalıştığım için temayı buradan seçtim. Program simülasyonla roket telemetrisi (irtifa, hız, basınç, sıcaklık)
-> üretiyor; uçuş olaylarını kendi yazdığım fonksiyonlarla buluyor, yarışma kurallarına göre kontrol ediyor,
-> telemetri paketlerini çözüyor ve CSV olarak kaydedip yüklüyor. Yönergedeki tüm konular (değişkenler, if/elif/else,
-> for/while/break/continue, liste/demet/sözlük/küme, varsayılan parametreli ve return'lü fonksiyonlar) kullanılıyor;
-> üçüncü parti kütüphane olarak Streamlit, matplotlib ve tabulate kullanıyorum. Uygun görürseniz bu konuyla devam etmek isterim.
-> [Ad Soyad, bölüm, öğrenci no]
-
-Onay verilmezse yönergedeki 1–6. konulardan birine geçmek gerekir; bu kod onların yerine sayılmaz.
+Bu proje yönergenin **7. Serbest Konu** maddesi kapsamındadır; öğretim elemanından onay alınmıştır.
 
 ## Sınırlılıklar ve geliştirme fikirleri
 

@@ -8,7 +8,7 @@ VS Code'da `cekirdek.py`, `terminal.py`, `uygulama.py` sekmeleri. Kayıt öncesi
 
 | Süre | Bölüm (yönergedeki sırayla) | Ne gösterilir / ne söylenir |
 |---|---|---|
-| 0:00–0:30 | **Tanıtım** | "Ben [ad soyad], [bölüm] öğrencisiyim. Serbest konu olarak roket yer istasyonu projesini seçtim." |
+| 0:00–0:30 | **Tanıtım** | "Ben [ad soyad], [bölüm] öğrencisiyim. Hocamızın onayıyla serbest konu olarak roket yer istasyonu projesini seçtim." |
 | 0:30–1:30 | **1. Amaç ve mantık** | TEKNOFEST roket takımındaki rolün. Yer istasyonu nedir: roketten gelen telemetriyi gösterir, uçuş olaylarını bulur, kuralları kontrol eder. Programın akışı: *ayarlar → simülasyon (veri üretme) → olay algılama → özet/şartname → grafik/paket/CSV*. Verilerin simülasyon (mock) olduğunu söyle. |
 | 1:30–4:00 | **2. Programın çalışması** | Web arayüzü: kenar çubuğundan hedef irtifa ve motor performansı → *Simülasyonu çalıştır*. **Uçuş paneli**: zaman kaydırıcısıyla kalkıştan inişe kadar kaydır; faz, değerler ve sağdaki roket yönelim çizimi değişiyor (rampada 85°, tepede yatay, paraşütte burun aşağı). **Özet ve şartname**: motor performansını %80 yap → "Asgari irtifa KALDI" çıkıyor. **Grafikler**. **Seri port**: paketler; kayıp paket sayısı. **CSV indir**. |
 | | *Hatalı giriş gösterimi* (zorunlu) | (1) Hedef irtifaya `abc` yaz → "bir sayı değil" uyarısı, program çökmüyor. (2) `50000` yaz → "En fazla 30000". (3) Paket çözücüde paketin bir rakamını değiştir → "Sağlama toplamı tutmuyor". (4) Bozuk bir CSV yükle (bir hücreye harf yaz) → hangi satırın neden atlandığı. (5) Terminalde menüye `9` ve harf yaz → "Geçersiz seçim". |
@@ -64,7 +64,7 @@ terminalden web'e geçiş kolay oldu (Not 4).
 
 ## Teslim öncesi kontrol listesi
 
-- [ ] Serbest konu için öğretim elemanından onay alındı (README'deki e-posta taslağı)
+- [x] Serbest konu için öğretim elemanından onay alındı
 - [ ] Video ≤ 10 dakika, kamera ve ekran kaydı birlikte açık
 - [ ] Başta ad, soyad, bölüm ve seçilen proje söylendi
 - [ ] En az bir hatalı giriş gösterildi
