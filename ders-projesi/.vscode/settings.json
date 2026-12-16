@@ -1,0 +1,8 @@
+{
+  // Türkçe harfler (ı, İ) "benzer görünen karakter" diye sarı kutuyla işaretlenmesin
+  "editor.unicodeHighlight.allowedLocales": { "tr": true },
+  "editor.unicodeHighlight.ambiguousCharacters": false,
+  // İngilizce yazım denetimi Türkçe kelimelerin altını çizmesin
+  "cSpell.enabled": false,
+  "files.encoding": "utf8"
+}
