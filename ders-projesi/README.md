@@ -17,8 +17,20 @@ Bütün veriler simülasyonla üretilir (mock data). Gerçek kişisel bilgi kull
 | `cekirdek.py` | Bütün hesaplar: girdi doğrulama, fizik, simülasyon, olay algılama, şartname, paket ve CSV işlemleri. Üçüncü parti kütüphane içermez. |
 | `terminal.py` | Menülü terminal sürümü (`input()` / `print()` + `tabulate`). |
 | `uygulama.py` | Streamlit web arayüzü + matplotlib grafikleri. |
-| `tests/test_proje.py` | 10 otomatik test (hatalı girişlerde çökmeme dâhil). |
+| `tests/test_proje.py` | 13 otomatik test (hatalı girişlerde çökmeme ve kullanıcı girişi dâhil). |
 | `VIDEO_SUNUM_PLANI.md` | 10 dakikalık video için bölüm bölüm konuşma planı. |
+
+## Kullanıcı girişi
+
+Program açılınca önce **operatör girişi** ister (web ve terminal). Hesaplar örnek (mock) hesaplardır:
+
+| Kullanıcı adı | Şifre | Rol |
+|---|---|---|
+| `operator` | `akana2026` | Operatör |
+| `hakem` | `teknofest26` | Hakem |
+
+Şifreler kodda düz metin olarak değil, "tuz + şifre"nin SHA-256 özeti olarak saklanır (`cekirdek.py` → `KULLANICILAR`).
+Yanlış kullanıcı adı ile yanlış şifre aynı mesajı verir. **3 hatalı denemede** terminal kapanır, web girişi 30 saniye kilitlenir.
 
 ## Kurulum ve çalıştırma
 
@@ -60,12 +72,12 @@ python -m pytest -q
 | **Karakter dizileri** | `paket_olustur` / `paket_coz`: `startswith`, `count`, `split`, `join`, `strip`, `upper`, f-string; `saglama_toplami` (`ord`, XOR) |
 | **Listeler** | telemetri satırları, `hareketli_ortalama`, hata listeleri, `kayip_paketleri_bul` |
 | **Demetler** | `FAZLAR`, `SUTUN_SIRASI`, roket şeklinin `(x, y)` köşeleri (`ROKET_SEKLI`, `noktalari_dondur`), `sayi_cevir` ve `paket_coz` dönüşü `(başarılı, değer)`, şartname sonuçları `(kural, ölçülen, sonuç)` |
-| **Sözlükler** | `SARTNAME`, her telemetri satırı, `olaylar`, `ozet`, uçuş planı, terminal `durum`, arayüz `RENK` |
-| **Kümeler** | `ZORUNLU_SUTUNLAR - set(basliklar)` (eksik sütun), `gorulen_siralar` (tekrar eden paket), `beklenenler - gelenler` (kayıp paket), terminal `veri_gereken` |
+| **Sözlükler** | `KULLANICILAR` (sözlük içinde sözlük), `SARTNAME`, her telemetri satırı, `olaylar`, `ozet`, uçuş planı, terminal `durum`, arayüz `RENK` |
+| **Kümeler** | `ZORUNLU_SUTUNLAR - set(basliklar)` (eksik sütun), `gorulen_siralar` (tekrar eden paket), `beklenenler - gelenler` (kayıp paket), terminal `veri_gereken`, *Baştan başlat*'ta silinmeyecek anahtarlar (`korunacaklar`) |
 | **Fonksiyon: parametre, varsayılan değer, return** | Ör. `noktalari_dondur(noktalar, aci_derece, merkez=(0.0, 0.0))` döndürülmüş nokta listesi döndürür; `ucus_simule_et(hedef_ft=20000, yanma_suresi_s=4.0, ornek_hz=5, ...)` liste döndürür; `sayi_cevir(metin, en_az=None, en_cok=None, tam_sayi=False)` demet döndürür; `olaylari_bul(satirlar, kalkis_esigi_m=20.0, ...)` sözlük döndürür |
 | **Üçüncü parti kütüphane** | `streamlit` (web arayüzü), `matplotlib` (grafik), `tabulate` (terminal tablosu) |
-| **Not 1: hatalı girişte çökmeme** | `sayi_cevir` (boş, harf, `nan`, aralık dışı, ondalık/tam sayı), `paket_coz` (6 ayrı hata türü), `csv_metni_oku` (eksik sütun, hücre sayısı, sayı olmayan değer, tekrar eden sıra), dosya hataları (`try/except OSError`), Ctrl+C / Ctrl+D; kalkmayan roket gibi uç durumlar |
-| **Not 2: temel işlemler kendi fonksiyonlarımızla** | Fizik, filtre, olay algılama, şartname, sağlama toplamı, CSV ayrıştırma `cekirdek.py`'de elle yazıldı; `csv`, `numpy`, `pandas` kullanılmadı. Kütüphaneler yalnızca arayüz/grafik/tablo için. |
+| **Not 1: hatalı girişte çökmeme** | Kullanıcı girişi: `kullanici_adi_kontrol` (boş, 3–20 karakter, yalnızca harf/rakam), `giris_dogrula` (yanlış ad/şifre), `kalan_deneme` + 3 denemede kilit; `sayi_cevir` (boş, harf, `nan`, aralık dışı, ondalık/tam sayı), `paket_coz` (6 ayrı hata türü), `csv_metni_oku` (eksik sütun, hücre sayısı, sayı olmayan değer, tekrar eden sıra), dosya hataları (`try/except OSError`), Ctrl+C / Ctrl+D; kalkmayan roket gibi uç durumlar |
+| **Not 2: temel işlemler kendi fonksiyonlarımızla** | Fizik, filtre, olay algılama, şartname, sağlama toplamı, CSV ayrıştırma `cekirdek.py`'de elle yazıldı; `csv`, `numpy`, `pandas` kullanılmadı; şifre özeti için yalnızca standart kütüphanedeki `hashlib`. Kütüphaneler yalnızca arayüz/grafik/tablo için. |
 | **Not 3: kendi tema** | Roket yer istasyonu; TEKNOFEST A3 şartname kuralları |
 | **Not 4: Streamlit** | `uygulama.py`; önce `terminal.py` ile geliştirildi |
 | **Gizlilik** | Yalnızca simülasyon verisi |

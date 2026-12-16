@@ -9,6 +9,7 @@ görselleştirme için kullanılır (yönerge Not 2 ve Not 4).
 """
 
 import math
+import time
 
 import matplotlib
 matplotlib.use("Agg")                     # pencere açmadan grafik çiz (sunucuda çalışır)
@@ -40,11 +41,60 @@ def simulasyonu_calistir(ayar):
 
 
 def bastan_baslat():
-    """Tüm oturum verisini silip varsayılan ayarlarla yeniden başlar."""
+    """Tüm uçuş verisini silip varsayılan ayarlarla yeniden başlar (oturum açık kalır)."""
+    korunacaklar = {"kullanici", "rol"}                       # küme: silinmeyecek anahtarlar
     for anahtar in list(st.session_state.keys()):
-        del st.session_state[anahtar]
+        if anahtar not in korunacaklar:
+            del st.session_state[anahtar]
     simulasyonu_calistir(VARSAYILAN_AYAR)
 
+
+def cikis_yap():
+    for anahtar in list(st.session_state.keys()):
+        del st.session_state[anahtar]
+
+
+# ---------------------------------------------------------------------------
+# Kullanıcı girişi: oturum açılmadan sayfanın geri kalanı gösterilmez
+# ---------------------------------------------------------------------------
+def giris_ekrani():
+    st.session_state.setdefault("yanlis_deneme", 0)
+    st.session_state.setdefault("kilit_bitis", 0.0)
+    _, orta, _ = st.columns([1, 1.2, 1])
+    with orta:
+        st.markdown("## 🚀 AKANA Yer İstasyonu")
+        st.markdown("#### Operatör girişi")
+        kalan_kilit = st.session_state.kilit_bitis - time.time()
+        if kalan_kilit > 0:
+            st.error(f"Çok fazla hatalı deneme. {math.ceil(kalan_kilit)} saniye sonra tekrar deneyin.")
+            st.button("Yenile")
+            return
+        with st.form("giris"):
+            ad = st.text_input("Kullanıcı adı")
+            sifre = st.text_input("Şifre", type="password")
+            gonder = st.form_submit_button("Giriş yap", type="primary", use_container_width=True)
+        if gonder:
+            basarili, sonuc = ck.giris_dogrula(ad, sifre)
+            if basarili:
+                st.session_state.kullanici = ad.strip().lower()
+                st.session_state.rol = sonuc
+                st.session_state.yanlis_deneme = 0
+                st.rerun()
+            else:
+                st.session_state.yanlis_deneme += 1
+                kalan = ck.kalan_deneme(st.session_state.yanlis_deneme)
+                if kalan == 0:
+                    st.session_state.kilit_bitis = time.time() + ck.KILIT_SURESI_S
+                    st.session_state.yanlis_deneme = 0
+                    st.error(f"{sonuc} Giriş {ck.KILIT_SURESI_S} saniye kilitlendi.")
+                else:
+                    st.error(f"{sonuc} Kalan deneme: {kalan}")
+        st.caption("Deneme hesabı (örnek veri): operator / akana2026")
+
+
+if "kullanici" not in st.session_state:
+    giris_ekrani()
+    st.stop()                                                   # giriş yapılmadıysa sayfa burada biter
 
 if "satirlar" not in st.session_state:
     simulasyonu_calistir(VARSAYILAN_AYAR)
@@ -56,6 +106,8 @@ if "satirlar" not in st.session_state:
 with st.sidebar:
     st.markdown("## 🚀 AKANA\n**Yer İstasyonu** · A3 Yüksek İrtifa")
     st.caption("Veriler simülasyonla üretilir (mock data); gerçek uçuş verisi değildir.")
+    st.markdown(f"👤 **{st.session_state.kullanici}** · {st.session_state.rol}")
+    st.button("Çıkış yap", on_click=cikis_yap)
     ayar = st.session_state.ayar
     with st.form("ayarlar"):
         st.markdown("#### Uçuş ayarları")
@@ -210,12 +262,13 @@ with sekme_panel:
     faz = ck.faz_bul(satir["t"], olaylar)
     st.markdown(f"#### Faz: :blue[{faz}]  ·  T{'+' if satir['t'] >= 0 else '−'}{abs(satir['t']):.1f} s")
     k2, k3, k4, k5, k6, k7 = st.columns(6)
-    k2.metric("İrtifa", f"{satir['irtifa_m']:,.0f} m".replace(",", " "), f"{satir['irtifa_m'] / ck.FT_BASINA_M:,.0f} ft".replace(",", " "), delta_color="off")
-    k3.metric("Dikey hız", f"{satir['hiz_ms']:.1f} m/s")
-    k4.metric("Basınç", f"{satir['basinc_hpa']:.1f} hPa")
-    k5.metric("Sıcaklık", f"{satir['sicaklik_c']:.1f} °C")
-    k6.metric("İvme", f"{satir['ivme_g']:.2f} g")
-    k7.metric("Pitch", f"{satir['pitch_deg']:.1f}°")
+    # birimler başlıkta: dar ekranda değerler kesilmesin
+    k2.metric("İrtifa (m)", f"{satir['irtifa_m']:,.0f}".replace(",", " "), f"{satir['irtifa_m'] / ck.FT_BASINA_M:,.0f} ft".replace(",", " "), delta_color="off")
+    k3.metric("Dikey hız (m/s)", f"{satir['hiz_ms']:.1f}")
+    k4.metric("Basınç (hPa)", f"{satir['basinc_hpa']:.1f}")
+    k5.metric("Sıcaklık (°C)", f"{satir['sicaklik_c']:.1f}")
+    k6.metric("İvme (g)", f"{satir['ivme_g']:.2f}")
+    k7.metric("Pitch (°)", f"{satir['pitch_deg']:.1f}")
     grafik_sutunu, yonelim_sutunu = st.columns([3, 1])
     grafik_sutunu.pyplot(irtifa_grafigi(satirlar, olaylar, hedef_ft, satir["t"]))
     yonelim_sutunu.pyplot(yonelim_cizimi(satir["pitch_deg"], faz))

@@ -8,6 +8,8 @@ Hesapların tamamı cekirdek.py'deki fonksiyonlarla yapılır.
 Çalıştırma:  python terminal.py
 """
 
+import getpass                       # standart kütüphane: şifreyi ekranda göstermeden okur
+
 from tabulate import tabulate        # üçüncü parti kütüphane: tabloları düzgün göstermek için
 
 import cekirdek as ck
@@ -128,7 +130,34 @@ def csv_yukle(durum):
     print(f"  ✓ {len(satirlar)} satır yüklendi.")
 
 
+def giris_yap():
+    """Operatör girişi: en fazla AZAMI_DENEME kez sorar. Başarılıysa (kullanıcı_adı, rol), değilse None döndürür."""
+    print("========== AKANA YER İSTASYONU · GİRİŞ ==========")
+    yanlis = 0
+    while yanlis < ck.AZAMI_DENEME:
+        ad = input("Kullanıcı adı: ")
+        try:
+            sifre = getpass.getpass("Şifre: ")
+        except Exception:                       # bazı ortamlarda gizli okuma yapılamaz
+            sifre = input("Şifre: ")
+        basarili, sonuc = ck.giris_dogrula(ad, sifre)
+        if basarili:
+            print(f"  ✓ Hoş geldiniz, {ad.strip().lower()} ({sonuc}).")
+            return (ad.strip().lower(), sonuc)
+        yanlis += 1
+        print(f"  ! {sonuc} Kalan deneme: {ck.kalan_deneme(yanlis)}")
+    print("  ! Çok fazla hatalı deneme. Program kapatılıyor.")
+    return None
+
+
 def main():
+    try:
+        oturum = giris_yap()
+    except (EOFError, KeyboardInterrupt):
+        print("\nGiriş iptal edildi.")
+        return
+    if oturum is None:
+        return
     durum = {"satirlar": [], "olaylar": {}, "hedef_ft": 20000}     # programın verisi tek sözlükte
     veri_gereken = {"2", "3", "4", "6"}                             # küme: veri olmadan çalışmayan seçenekler
     while True:

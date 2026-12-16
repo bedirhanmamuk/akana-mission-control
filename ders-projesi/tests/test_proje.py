@@ -72,11 +72,55 @@ def test_kalkmayan_roket_cokmez():
     assert ck.faz_bul(3.0, olaylar) == "Rampa"
 
 
+def giris_yap(at, ad="operator", sifre="akana2026"):
+    girdi = {t.label: t for t in at.text_input}
+    girdi["Kullanıcı adı"].input(ad)
+    girdi["Şifre"].input(sifre)
+    next(b for b in at.button if b.label == "Giriş yap").click().run()
+    return at
+
+
+def test_giris_dogrulama():
+    assert ck.giris_dogrula("operator", "akana2026") == (True, "Operatör")
+    assert ck.giris_dogrula(" OPERATOR ", "akana2026")[0] is True
+    assert ck.giris_dogrula("operator", "yanlis") == (False, "Kullanıcı adı veya şifre hatalı.")
+    assert ck.giris_dogrula("kimse", "x") == (False, "Kullanıcı adı veya şifre hatalı.")   # var olmayan kullanıcı aynı mesaj
+    for ad in ("", "ab", "op erator", "a" * 21):
+        assert ck.giris_dogrula(ad, "x")[0] is False
+    assert ck.giris_dogrula("operator", "")[0] is False
+    assert ck.kalan_deneme(1) == 2 and ck.kalan_deneme(9) == 0
+    assert "akana2026" not in open(PROJE / "cekirdek.py", encoding="utf-8").read()             # şifre kodda düz metin değil
+
+
+def test_web_girisi_yanlis_sifre_ve_kilit():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(PROJE / "uygulama.py"), default_timeout=60).run()
+    assert not at.exception and not at.tabs                       # giriş yapılmadan panel görünmez
+    giris_yap(at, sifre="yanlis")
+    assert any("Kalan deneme: 2" in e.value for e in at.error)
+    giris_yap(at, sifre="yanlis")
+    giris_yap(at, sifre="yanlis")
+    assert any("kilitlendi" in e.value for e in at.error)
+    at.run()
+    assert any("saniye sonra" in e.value for e in at.error)       # kilitliyken form gösterilmez
+    assert not at.exception
+
+
+def test_web_girisi_dogru_sifre():
+    from streamlit.testing.v1 import AppTest
+
+    at = giris_yap(AppTest.from_file(str(PROJE / "uygulama.py"), default_timeout=60).run())
+    assert not at.exception and len(at.tabs) == 5
+    assert at.session_state.kullanici == "operator"
+
+
 def test_streamlit_uygulamasi_hatali_girdide_cokmez():
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(PROJE / "uygulama.py"), default_timeout=60).run()
     assert not at.exception
+    giris_yap(at)
     girdi = {t.label: t for t in at.text_input}       # etiketle bul: sıraya bağımlı olmasın
     dugme = {b.label: b for b in at.button}
     girdi["Hedef irtifa (ft)"].input("abc")

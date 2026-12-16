@@ -3,12 +3,13 @@ AKANA Roket Yer İstasyonu — ders projesi çekirdek fonksiyonları
 ================================================================
 Bu dosyadaki fonksiyonlar programın bütün hesaplarını yapar (yönerge Not 2).
 Burada hiçbir üçüncü parti kütüphane yoktur; yalnızca Python'un standart
-kütüphanesindeki `math` ve `random` kullanılır. Arayüz (uygulama.py) ve terminal
+kütüphanesindeki `math`, `random` ve `hashlib` kullanılır. Arayüz (uygulama.py) ve terminal
 sürümü (terminal.py) bu fonksiyonları çağırıp sonuçlarını gösterir.
 
 Veriler tamamen simülasyonla üretilir (mock data); gerçek kişisel bilgi yoktur.
 """
 
+import hashlib
 import math
 import random
 
@@ -74,6 +75,59 @@ def sayi_cevir(metin, en_az=None, en_cok=None, tam_sayi=False):
 def yuvarla(deger, basamak=1):
     """round() bazen -0.0 verir; ekranda '-0.0' görünmesin diye 0.0'a çevirir."""
     return round(deger, basamak) + 0.0
+
+
+# ---------------------------------------------------------------------------
+# 2b) KULLANICI GİRİŞİ — operatör hesabıyla oturum açma
+#     Şifreler düz metin olarak değil, "tuz + şifre"nin SHA-256 özeti olarak saklanır.
+#     Hesaplar örnek (mock) hesaplardır; deneme şifreleri README'de yazılıdır.
+# ---------------------------------------------------------------------------
+AZAMI_DENEME = 3                  # int: bu kadar yanlış denemeden sonra giriş kilitlenir
+KILIT_SURESI_S = 30               # int: web arayüzünde kilit süresi (saniye)
+
+# Sözlük içinde sözlük: kullanıcı adı -> {tuz, şifre özeti, rol}
+KULLANICILAR = {
+    "operator": {"tuz": "a7f3", "ozet": "bc74afeab9b74ae4f9faba82a26bf8fdbbadaa40e8a8fb3d7e98dd8481f891cb", "rol": "Operatör"},
+    "hakem": {"tuz": "c91e", "ozet": "cdf8147255a933461aaf96425dec14cc8cfa16fcd103fcd10d01ed983fc12e3f", "rol": "Hakem"},
+}
+
+
+def sifre_ozeti(sifre, tuz):
+    """Şifreyi tuzla birleştirip SHA-256 özetini (64 karakterlik onaltılık metin) döndürür."""
+    return hashlib.sha256((tuz + sifre).encode("utf-8")).hexdigest()
+
+
+def kullanici_adi_kontrol(kullanici_adi):
+    """Kullanıcı adının biçimini denetler: 3–20 karakter, yalnızca harf ve rakam.
+    Döndürür: (geçerli_mi, temizlenmiş_ad_veya_hata_mesajı)."""
+    ad = str(kullanici_adi).strip().lower()
+    if ad == "":
+        return (False, "Kullanıcı adı boş bırakılamaz.")
+    if len(ad) < 3 or len(ad) > 20:
+        return (False, "Kullanıcı adı 3–20 karakter olmalı.")
+    for karakter in ad:
+        if not (karakter.isalnum() and karakter.isascii()):
+            return (False, f"Kullanıcı adında '{karakter}' karakteri kullanılamaz (yalnızca harf ve rakam).")
+    return (True, ad)
+
+
+def giris_dogrula(kullanici_adi, sifre, kullanicilar=KULLANICILAR):
+    """Kullanıcı adı ve şifreyi kontrol eder.
+    Döndürür: (True, rol) ya da (False, hata_mesajı). Güvenlik için yanlış ad ile yanlış şifre aynı mesajı verir."""
+    gecerli, ad = kullanici_adi_kontrol(kullanici_adi)
+    if not gecerli:
+        return (False, ad)
+    if str(sifre) == "":
+        return (False, "Şifre boş bırakılamaz.")
+    hesap = kullanicilar.get(ad)
+    if hesap is None or sifre_ozeti(str(sifre), hesap["tuz"]) != hesap["ozet"]:
+        return (False, "Kullanıcı adı veya şifre hatalı.")
+    return (True, hesap["rol"])
+
+
+def kalan_deneme(yanlis_sayisi, azami=AZAMI_DENEME):
+    """Kaç deneme hakkı kaldığını döndürür (0'ın altına inmez)."""
+    return max(0, azami - yanlis_sayisi)
 
 
 # ---------------------------------------------------------------------------
