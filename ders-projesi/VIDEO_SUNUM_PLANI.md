@@ -10,7 +10,7 @@ VS Code'da `cekirdek.py`, `terminal.py`, `uygulama.py` sekmeleri. Kayıt öncesi
 |---|---|---|
 | 0:00–0:30 | **Tanıtım** | "Ben [ad soyad], [bölüm] öğrencisiyim. Serbest konu olarak roket yer istasyonu projesini seçtim." |
 | 0:30–1:30 | **1. Amaç ve mantık** | TEKNOFEST roket takımındaki rolün. Yer istasyonu nedir: roketten gelen telemetriyi gösterir, uçuş olaylarını bulur, kuralları kontrol eder. Programın akışı: *ayarlar → simülasyon (veri üretme) → olay algılama → özet/şartname → grafik/paket/CSV*. Verilerin simülasyon (mock) olduğunu söyle. |
-| 1:30–4:00 | **2. Programın çalışması** | Web arayüzü: kenar çubuğundan hedef irtifa ve motor performansı → *Simülasyonu çalıştır*. **Uçuş paneli**: zaman kaydırıcısıyla kalkıştan inişe kadar kaydır, faz ve değerler değişiyor. **Özet ve şartname**: motor performansını %80 yap → "Asgari irtifa KALDI" çıkıyor. **Grafikler**. **Seri port**: paketler; kayıp paket sayısı. **CSV indir**. |
+| 1:30–4:00 | **2. Programın çalışması** | Web arayüzü: kenar çubuğundan hedef irtifa ve motor performansı → *Simülasyonu çalıştır*. **Uçuş paneli**: zaman kaydırıcısıyla kalkıştan inişe kadar kaydır; faz, değerler ve sağdaki roket yönelim çizimi değişiyor (rampada 85°, tepede yatay, paraşütte burun aşağı). **Özet ve şartname**: motor performansını %80 yap → "Asgari irtifa KALDI" çıkıyor. **Grafikler**. **Seri port**: paketler; kayıp paket sayısı. **CSV indir**. |
 | | *Hatalı giriş gösterimi* (zorunlu) | (1) Hedef irtifaya `abc` yaz → "bir sayı değil" uyarısı, program çökmüyor. (2) `50000` yaz → "En fazla 30000". (3) Paket çözücüde paketin bir rakamını değiştir → "Sağlama toplamı tutmuyor". (4) Bozuk bir CSV yükle (bir hücreye harf yaz) → hangi satırın neden atlandığı. (5) Terminalde menüye `9` ve harf yaz → "Geçersiz seçim". |
 | 4:00–8:30 | **3. Kod açıklaması** | Aşağıdaki sırayla, her fonksiyon için **ne yapar / parametreleri / ne döndürür**. |
 | 8:30–9:45 | **4. Geliştirici notları** | Aşağıdaki maddeler. |
@@ -20,7 +20,7 @@ VS Code'da `cekirdek.py`, `terminal.py`, `uygulama.py` sekmeleri. Kayıt öncesi
 
 **`cekirdek.py`** (hesapların hepsi burada, kütüphane yok)
 
-1. **Sabitler (satır 18–39)** — veri tipleri: `float` (FT_BASINA_M, YERCEKIMI), `int` (RAMPA_YUKSEKLIGI_M).
+1. **Sabitler (satır 18–41)** — veri tipleri: `float` (FT_BASINA_M, YERCEKIMI), `int` (RAMPA_YUKSEKLIGI_M).
    `FAZLAR` **demet**: fazların sırası değişmemeli. `SARTNAME` **sözlük**: kural adı → sınır.
    `ZORUNLU_SUTUNLAR` **küme**: CSV'de olması gereken sütunlar; küme farkıyla eksikler bulunur.
 2. **`sayi_cevir(metin, en_az=None, en_cok=None, tam_sayi=False)`** → `(başarılı, değer veya hata)` demeti.
@@ -29,6 +29,8 @@ VS Code'da `cekirdek.py`, `terminal.py`, `uygulama.py` sekmeleri. Kayıt öncesi
 4. **`ucus_plani_olustur(hedef_ft=20000, yanma_suresi_s=4.0, motor_performansi=100)`** → plan sözlüğü.
    Hedef irtifaya ulaşmak için gereken ivme ikinci dereceden denklemden bulunur.
 5. **`gercek_durum(t, plan)`** → `(irtifa, hız, ivme)`. **if/elif/else** zinciri uçuşun 6 aşamasını ayırır.
+   **`pitch_hesapla(t, plan)`** → yataydan açı: rampada 85°, motor sönünce `atan2(dikey hız, yatay hız)` (burun hız yönüne döner), paraşütte burun aşağı.
+   **`noktalari_dondur(noktalar, aci_derece, merkez=(0.0, 0.0))`** → `(x, y)` **demetlerinden** oluşan roket şeklini döndürür; arayüzdeki yönelim çizimi bunu kullanır.
 6. **`ucus_simule_et(...)`** → telemetri **listesi** (her eleman bir **sözlük**). `while True` döngüsü,
    inişten sonra **`break`**; paket kaybı olunca **`continue`** ile o örnek listeye eklenmez.
 7. **`hareketli_ortalama(degerler, pencere=5)`** → liste; `for` döngüsüyle gürültü azaltılır.
@@ -56,7 +58,7 @@ terminalden web'e geçiş kolay oldu (Not 4).
 - **Yapı:** hesap (`cekirdek.py`) ile arayüz (`terminal.py`, `uygulama.py`) ayrı; aynı fonksiyonlar iki arayüzde de kullanılıyor.
 - **Yorumlar:** her fonksiyonda ne yaptığı, parametreleri ve dönüşü yazan açıklama metni (docstring) var.
 - **Hata yönetimi:** kullanıcıdan gelen her şey `sayi_cevir` / `paket_coz` / `csv_metni_oku` içinden geçiyor; hata mesajı döndürülüyor, istisna fırlatılmıyor.
-- **Testler:** `tests/test_proje.py` 9 test; hatalı girdiler ve kalkmayan roket gibi uç durumlar dâhil.
+- **Testler:** `tests/test_proje.py` 10 test; hatalı girdiler ve kalkmayan roket gibi uç durumlar dâhil.
 - **Sınırlılıklar:** hava direnci ve rüzgâr yok; olay eşikleri simülasyona göre ayarlı; veri gerçek telsizden değil.
 - **Geliştirme:** pyserial ile gerçek alıcıdan okuma, birden fazla uçuşu karşılaştırma, harita ile iz gösterimi.
 

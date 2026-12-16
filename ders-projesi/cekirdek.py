@@ -21,6 +21,7 @@ RAMPA_YUKSEKLIGI_M = 900          # int: Aksaray rampasının deniz seviyesinden
 SURUKLENME_PARASUTU_HIZI = 25.0   # float: birincil paraşütle iniş hızı (m/s)
 ANA_PARASUT_HIZI = 6.0            # float: ikincil (ana) paraşütle iniş hızı (m/s)
 ANA_PARASUT_IRTIFASI = 500.0      # float: ikincil paraşütün açıldığı irtifa (m)
+RAMPA_ACISI = 85.0                # float: rampa açısı (derece, yataydan) — şartname 85°
 
 # Demet (tuple): uçuş fazları değişmez bir sırayla tanımlanır.
 FAZLAR = ("Rampa", "Kalkış", "Motor sönmesi", "Apogee", "Birincil paraşüt", "İkincil paraşüt", "İniş")
@@ -36,8 +37,8 @@ SARTNAME = {
 }
 
 # Küme (set): CSV dosyasında bulunması zorunlu sütunlar.
-ZORUNLU_SUTUNLAR = {"sira", "t", "irtifa_m", "hiz_ms", "basinc_hpa", "sicaklik_c", "ivme_g"}
-SUTUN_SIRASI = ("sira", "t", "irtifa_m", "hiz_ms", "basinc_hpa", "sicaklik_c", "ivme_g")
+ZORUNLU_SUTUNLAR = {"sira", "t", "irtifa_m", "hiz_ms", "basinc_hpa", "sicaklik_c", "ivme_g", "pitch_deg"}
+SUTUN_SIRASI = ("sira", "t", "irtifa_m", "hiz_ms", "basinc_hpa", "sicaklik_c", "ivme_g", "pitch_deg")
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +147,37 @@ def gercek_durum(t, plan):
         return (0.0, 0.0, 1.0)
 
 
+def pitch_hesapla(t, plan):
+    """Roketin yataydan açısını (pitch, derece) hesaplar.
+
+    Rampada ve motor yanarken roket rampa açısında (85°) gider. Motor sönünce yatay hız sabit kalır,
+    dikey hız yerçekimiyle azalır; burun hız yönüne döner (yerçekimi dönüşü): pitch = atan2(dikey, yatay).
+    Tepe noktasında pitch 0'a iner. Paraşütle inerken roket burnu aşağı sarkar ve sallanır.
+    """
+    if t <= plan["yanma_suresi"]:
+        return RAMPA_ACISI
+    elif t <= plan["apogee_zamani"]:
+        yatay_hiz = plan["sonme_hizi"] * math.cos(math.radians(RAMPA_ACISI))
+        _, dikey_hiz, _ = gercek_durum(t, plan)
+        return math.degrees(math.atan2(dikey_hiz, yatay_hiz))
+    elif t <= plan["inis_zamani"]:
+        return -75 + 10 * math.sin(1.3 * t)          # paraşüt altında sarkma ve sallanma
+    else:
+        return 0.0                                    # yere yatmış
+
+
+def noktalari_dondur(noktalar, aci_derece, merkez=(0.0, 0.0)):
+    """(x, y) demetlerinden oluşan listeyi merkez etrafında saat yönünün tersine döndürür.
+    Yönelim çiziminde roket şeklini pitch açısı kadar çevirmek için kullanılır."""
+    aci = math.radians(aci_derece)
+    cx, cy = merkez
+    donmus = []
+    for x, y in noktalar:
+        dx, dy = x - cx, y - cy
+        donmus.append((cx + dx * math.cos(aci) - dy * math.sin(aci), cy + dx * math.sin(aci) + dy * math.cos(aci)))
+    return donmus
+
+
 def ucus_simule_et(hedef_ft=20000, yanma_suresi_s=4.0, ornek_hz=5, gurultu_m=2.0, kayip_orani=0.02, motor_performansi=100, tohum=None):
     """Sahte (mock) telemetri üretir: her örnek bir sözlüktür, hepsi bir listede toplanır.
 
@@ -176,6 +208,7 @@ def ucus_simule_et(hedef_ft=20000, yanma_suresi_s=4.0, ornek_hz=5, gurultu_m=2.0
             "basinc_hpa": yuvarla(basinc_hesapla(olculen_irtifa), 2),
             "sicaklik_c": yuvarla(sicaklik_hesapla(irtifa) + rastgele.gauss(0, 0.2), 1),
             "ivme_g": yuvarla(ivme + rastgele.gauss(0, 0.05), 2),
+            "pitch_deg": yuvarla(pitch_hesapla(t, plan) + rastgele.gauss(0, 0.3), 1),
         })
         t = round(t + adim, 6)
     return satirlar
@@ -363,7 +396,7 @@ def sartname_kontrol(ozet, olaylar, hedef_ft=20000):
 
 # ---------------------------------------------------------------------------
 # 5) TELEMETRİ PAKETLERİ — karakter dizisi işlemleri
-#    Biçim (NMEA benzeri):  $AKN,sira,t,irtifa,hiz,basinc,sicaklik,ivme*XX
+#    Biçim (NMEA benzeri):  $AKN,sira,t,irtifa,hiz,basinc,sicaklik,ivme,pitch*XX
 #    XX: '$' ile '*' arasındaki karakterlerin XOR toplamı (onaltılık)
 # ---------------------------------------------------------------------------
 def saglama_toplami(govde):

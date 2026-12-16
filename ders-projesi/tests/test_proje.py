@@ -89,3 +89,13 @@ def test_streamlit_uygulamasi_hatali_girdide_cokmez():
     assert any("Paket çözülemedi" in e.value for e in at.error)
     next(b for b in at.button if "Baştan başlat" in b.label).click().run()
     assert not at.exception
+
+
+def test_pitch_ve_dondurme():
+    plan = ck.ucus_plani_olustur()
+    assert ck.pitch_hesapla(-1, plan) == ck.RAMPA_ACISI                 # rampada 85°
+    assert 0 < ck.pitch_hesapla(plan["apogee_zamani"] - 5, plan) < 85    # yükselişte burun yatıyor
+    assert abs(ck.pitch_hesapla(plan["apogee_zamani"], plan)) < 1        # tepede yatay
+    assert ck.pitch_hesapla(plan["apogee_zamani"] + 20, plan) < -60      # paraşüt altında burun aşağı
+    (x, y), = ck.noktalari_dondur([(1.0, 0.0)], 90)
+    assert abs(x) < 1e-9 and abs(y - 1) < 1e-9

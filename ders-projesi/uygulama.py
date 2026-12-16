@@ -8,6 +8,8 @@ streamlit (web arayüzü) ve matplotlib (grafik) üçüncü parti kütüphane ol
 görselleştirme için kullanılır (yönerge Not 2 ve Not 4).
 """
 
+import math
+
 import matplotlib
 matplotlib.use("Agg")                     # pencere açmadan grafik çiz (sunucuda çalışır)
 import matplotlib.pyplot as plt
@@ -138,6 +140,37 @@ def irtifa_grafigi(satirlar, olaylar, hedef_ft, secili_t=None):
     return sekil
 
 
+# Roketin yan görünüş şekli (x: gövde ekseni, burun +x yönünde), birim: m — demetlerden oluşan liste
+ROKET_SEKLI = [(1.6, 0.0), (1.2, 0.12), (-1.0, 0.12), (-1.35, 0.35), (-1.35, 0.12), (-1.45, 0.12),
+               (-1.45, -0.12), (-1.35, -0.12), (-1.35, -0.35), (-1.0, -0.12), (1.2, -0.12)]
+
+
+def yonelim_cizimi(pitch_derece, faz):
+    """Roketi pitch açısıyla döndürülmüş olarak yandan çizer (dönüşü cekirdek.noktalari_dondur yapar)."""
+    sekil, eksen = plt.subplots(figsize=(3.2, 3.2))
+    eksen.axhline(0, color=RENK["gri"], linewidth=1, linestyle="--")                 # ufuk çizgisi
+    eksen.axvline(0, color=RENK["gri"], linewidth=0.6, linestyle=":")                 # dikey referans
+    donmus = ck.noktalari_dondur(ROKET_SEKLI, pitch_derece)
+    eksen.fill([x for x, _ in donmus], [y for _, y in donmus], color="#d8dde6", edgecolor="#221a3a", linewidth=1.5)
+    burun_x, burun_y = donmus[0]
+    eksen.annotate("", xy=(burun_x * 1.25, burun_y * 1.25), xytext=(burun_x, burun_y),
+                   arrowprops={"arrowstyle": "->", "color": RENK["roket"], "linewidth": 1.5})
+    # pitch yayı: ufuktan burun yönüne
+    adim = 1 if pitch_derece >= 0 else -1
+    yay = [(0.7 * math.cos(math.radians(a)), 0.7 * math.sin(math.radians(a))) for a in range(0, int(pitch_derece) + adim, adim)]
+    if len(yay) > 1:
+        eksen.plot([x for x, _ in yay], [y for _, y in yay], color=RENK["turuncu"], linewidth=1.5)
+    eksen.text(0.05, 0.93, f"Pitch {pitch_derece:.1f}°", transform=eksen.transAxes, fontsize=11, fontweight="bold", color=RENK["turuncu"])
+    eksen.text(0.05, 0.85, faz, transform=eksen.transAxes, fontsize=9, color=RENK["gri"])
+    eksen.set_xlim(-2, 2)
+    eksen.set_ylim(-2, 2)
+    eksen.set_aspect("equal")
+    eksen.axis("off")
+    eksen.set_title("Yönelim (yan görünüş)", fontsize=10)
+    sekil.tight_layout()
+    return sekil
+
+
 def basit_grafik(satirlar, alan, baslik, birim, renk):
     sekil, eksen = plt.subplots(figsize=(6, 3))
     eksen.plot([s["t"] for s in satirlar], [s[alan] for s in satirlar], color=renk, linewidth=1.2)
@@ -175,14 +208,17 @@ with sekme_panel:
     secili_t = st.slider("Uçuş zamanı (s) — kaydırarak uçuşu baştan sona izleyin", t_ilk, t_son, float(varsayilan_t), 0.2)
     satir = ck.en_yakin_satir(satirlar, secili_t)
     faz = ck.faz_bul(satir["t"], olaylar)
-    k1, k2, k3, k4, k5, k6 = st.columns(6)
-    k1.metric("Faz", faz)
+    st.markdown(f"#### Faz: :blue[{faz}]  ·  T{'+' if satir['t'] >= 0 else '−'}{abs(satir['t']):.1f} s")
+    k2, k3, k4, k5, k6, k7 = st.columns(6)
     k2.metric("İrtifa", f"{satir['irtifa_m']:,.0f} m".replace(",", " "), f"{satir['irtifa_m'] / ck.FT_BASINA_M:,.0f} ft".replace(",", " "), delta_color="off")
     k3.metric("Dikey hız", f"{satir['hiz_ms']:.1f} m/s")
     k4.metric("Basınç", f"{satir['basinc_hpa']:.1f} hPa")
     k5.metric("Sıcaklık", f"{satir['sicaklik_c']:.1f} °C")
     k6.metric("İvme", f"{satir['ivme_g']:.2f} g")
-    st.pyplot(irtifa_grafigi(satirlar, olaylar, hedef_ft, satir["t"]))
+    k7.metric("Pitch", f"{satir['pitch_deg']:.1f}°")
+    grafik_sutunu, yonelim_sutunu = st.columns([3, 1])
+    grafik_sutunu.pyplot(irtifa_grafigi(satirlar, olaylar, hedef_ft, satir["t"]))
+    yonelim_sutunu.pyplot(yonelim_cizimi(satir["pitch_deg"], faz))
     st.markdown("##### Uçuş fazları")
     faz_sutunlari = st.columns(len(ck.FAZLAR))
     gecilen = True
@@ -233,11 +269,13 @@ with sekme_grafik:
     g3, g4 = st.columns(2)
     g3.pyplot(basit_grafik(satirlar, "basinc_hpa", "Basınç", "hPa", RENK["yesil"]))
     g4.pyplot(atmosfer_grafigi(satirlar))
+    g5, _ = st.columns(2)
+    g5.pyplot(basit_grafik(satirlar, "pitch_deg", "Yönelim (pitch, yataydan)", "derece", RENK["turuncu"]))
     plt.close("all")
 
 with sekme_paket:
     st.markdown("#### Seri port çıktısı")
-    st.caption("Her paket: `$AKN,sıra,t,irtifa,hız,basınç,sıcaklık,ivme*XX` — XX sağlama toplamıdır.")
+    st.caption("Her paket: `$AKN,sıra,t,irtifa,hız,basınç,sıcaklık,ivme,pitch*XX` — XX sağlama toplamıdır.")
     adet = st.number_input("Gösterilecek paket sayısı", 1, 200, 20)
     baslangic = st.number_input("Başlangıç örneği", 0, len(satirlar) - 1, 0)
     st.code("\n".join(ck.paket_olustur(s) for s in satirlar[int(baslangic):int(baslangic) + int(adet)]), language="text")
