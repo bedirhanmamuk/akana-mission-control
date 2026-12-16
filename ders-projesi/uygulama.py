@@ -10,6 +10,7 @@ görselleştirme için kullanılır (yönerge Not 2 ve Not 4).
 
 import math
 import time
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")                     # pencere açmadan grafik çiz (sunucuda çalışır)
@@ -21,7 +22,9 @@ import cekirdek as ck
 # --- Renkler (sözlük): roket mavi, görev/uyarı turuncu, marka mor ---
 RENK = {"roket": "#1f6feb", "turuncu": "#e07a12", "mor": "#7c4ddb", "yesil": "#14915a", "kirmizi": "#d23c3c", "gri": "#6c7d96"}
 
-st.set_page_config(page_title="AKANA Yer İstasyonu", page_icon="🚀", layout="wide")
+GORSELLER = Path(__file__).resolve().parent / "gorseller"            # logo dosyalarının klasörü
+LOGO = str(GORSELLER / "akana_logo.png")
+st.set_page_config(page_title="AKANA Yer İstasyonu", page_icon=str(GORSELLER / "akana_ikon.png"), layout="wide")
 
 
 # ---------------------------------------------------------------------------
@@ -60,9 +63,11 @@ def cikis_yap():
 def giris_ekrani():
     st.session_state.setdefault("yanlis_deneme", 0)
     st.session_state.setdefault("kilit_bitis", 0.0)
-    _, orta, _ = st.columns([1, 1.2, 1])
+    _, orta, _ = st.columns([1, 1.6, 1])
     with orta:
-        st.markdown("## 🚀 AKANA Yer İstasyonu")
+        logo_sutunu, baslik_sutunu = st.columns([1, 6], vertical_alignment="center")
+        logo_sutunu.image(LOGO, width=56)
+        baslik_sutunu.markdown("## AKANA Yer İstasyonu")
         st.markdown("#### Operatör girişi")
         kalan_kilit = st.session_state.kilit_bitis - time.time()
         if kalan_kilit > 0:
@@ -104,7 +109,9 @@ if "satirlar" not in st.session_state:
 # Kenar çubuğu: uçuş ayarları (kullanıcı girdisi + doğrulama)
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("## 🚀 AKANA\n**Yer İstasyonu** · A3 Yüksek İrtifa")
+    logo_sutunu, baslik_sutunu = st.columns([1, 3], vertical_alignment="center")
+    logo_sutunu.image(LOGO, width=48)
+    baslik_sutunu.markdown("### AKANA\nYer İstasyonu · A3")
     st.caption("Veriler simülasyonla üretilir (mock data); gerçek uçuş verisi değildir.")
     st.markdown(f"👤 **{st.session_state.kullanici}** · {st.session_state.rol}")
     st.button("Çıkış yap", on_click=cikis_yap)
@@ -248,7 +255,9 @@ def atmosfer_grafigi(satirlar):
 # ---------------------------------------------------------------------------
 # Sayfa
 # ---------------------------------------------------------------------------
-st.title("AKANA Yer İstasyonu")
+logo_sutunu, baslik_sutunu = st.columns([1, 14], vertical_alignment="center")
+logo_sutunu.image(LOGO, width=60)
+baslik_sutunu.title("AKANA Yer İstasyonu")
 st.caption(f"Kaynak: {st.session_state.kaynak} · {len(satirlar)} örnek · TEKNOFEST 2026 A3 Yüksek İrtifa")
 
 sekme_panel, sekme_sartname, sekme_grafik, sekme_paket, sekme_veri = st.tabs(
